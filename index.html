@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>bin_ary() — decimal to binary</title>
+<style>
+  :root {
+    --bg: #0c0d0a;
+    --bg-raised: #14160f;
+    --line: #2a2d22;
+    --amber: #ffb627;
+    --amber-dim: #8a6a1f;
+    --green: #7fff8a;
+    --ink: #e8e6da;
+    --ink-dim: #79786a;
+    --mono: "JetBrains Mono", "SF Mono", "Consolas", monospace;
+    --display: "Space Grotesk", "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,182,39,0.08), transparent),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px);
+    color: var(--ink);
+    font-family: var(--display);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 20px 80px;
+  }
+
+  .wrap { width: 100%; max-width: 640px; }
+
+  header {
+    margin-bottom: 36px;
+  }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    flex-shrink: 0;
+  }
+
+  h1 {
+    font-size: 30px;
+    line-height: 1.2;
+    margin: 0 0 10px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  h1 code {
+    font-family: var(--mono);
+    color: var(--amber);
+    font-weight: 500;
+  }
+
+  .sub {
+    color: var(--ink-dim);
+    font-size: 15px;
+    line-height: 1.55;
+    max-width: 50ch;
+  }
+
+  .sub code {
+    font-family: var(--mono);
+    color: var(--ink);
+    background: var(--bg-raised);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+
+  .panel {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .field {
+    flex: 1;
+    position: relative;
+  }
+
+  .field label {
+    position: absolute;
+    top: -9px;
+    left: 12px;
+    background: var(--bg-raised);
+    padding: 0 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.04em;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 14px;
+    font-family: var(--mono);
+    font-size: 20px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  input[type="text"]::placeholder { color: #44453a; }
+
+  input[type="text"]:focus {
+    border-color: var(--amber-dim);
+  }
+
+  input[type="text"].error {
+    border-color: #c45b4f;
+  }
+
+  button.run {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #1a1606;
+    background: var(--amber);
+    border: none;
+    border-radius: 8px;
+    padding: 0 26px;
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.15s ease;
+  }
+
+  button.run:hover { box-shadow: 0 0 0 3px rgba(255,182,39,0.18); }
+  button.run:active { transform: scale(0.97); }
+
+  .hint {
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    min-height: 16px;
+  }
+
+  .hint.error { color: #d97a6e; }
+
+  .divider {
+    height: 1px;
+    background: var(--line);
+    margin: 26px 0;
+  }
+
+  .output-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 16px;
+  }
+
+  .output-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  .output-dec {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink-dim);
+  }
+
+  .output-dec strong {
+    color: var(--green);
+    font-weight: 500;
+  }
+
+  /* the 32-bit register: this is the signature element.
+     each cell mirrors one iteration of the C for-loop (i = 31 down to 0) */
+  .register {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+  }
+
+  .bit-cell {
+    position: relative;
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 17px;
+    color: #3a3b30;
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  .bit-cell.revealed {
+    animation: flip-in 0.32s ease forwards;
+  }
+
+  .bit-cell[data-bit="1"].revealed {
+    color: var(--green);
+    border-color: rgba(127,255,138,0.35);
+    background: rgba(127,255,138,0.06);
+  }
+
+  .bit-cell[data-bit="0"].revealed {
+    color: var(--ink-dim);
+  }
+
+  .bit-cell .idx {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 8px;
+    color: var(--ink-dim);
+    opacity: 0.55;
+  }
+
+  @keyframes flip-in {
+    0% { opacity: 0; transform: translateY(4px) scale(0.9); }
+    60% { opacity: 1; transform: translateY(-1px) scale(1.04); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .group-gap { margin-right: 0; }
+  .register-row { margin-bottom: 6px; }
+
+  .byte-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-dim);
+    margin: 14px 0 5px;
+    letter-spacing: 0.06em;
+  }
+
+  footer {
+    margin-top: 28px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    text-align: center;
+    line-height: 1.7;
+  }
+
+  footer a { color: var(--amber-dim); text-decoration: none; }
+  footer a:hover { color: var(--amber); }
+
+  @media (max-width: 480px) {
+    .register { grid-template-columns: repeat(8, 1fr); gap: 4px; }
+    .bit-cell { font-size: 14px; }
+    h1 { font-size: 24px; }
+    .panel { padding: 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bit-cell.revealed { animation: none; opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">Decimal → Binary</div>
+      <h1>Convert a number to binary</h1>
+      <p class="sub">
+        Enter any integer. This replays the same logic as the original C function —
+        <code>(num &gt;&gt; i) &amp; 1</code> — once for each of the 32 bits, from the
+        most significant bit down to the least.
+      </p>
+    </header>
+
+    <div class="panel">
+      <div class="input-row">
+        <div class="field">
+          <label for="numInput">ENTER THE NUMBER</label>
+          <input type="text" id="numInput" placeholder="e.g. 5" inputmode="numeric" autocomplete="off" />
+        </div>
+        <button class="run" id="runBtn">Convert →</button>
+      </div>
+      <div class="hint" id="hint">Accepts 32-bit signed integers, &minus;2147483648 to 2147483647.</div>
+
+      <div class="divider"></div>
+
+      <div class="output-meta">
+        <span class="output-label">32-bit register</span>
+        <span class="output-dec" id="decLabel">decimal: <strong>—</strong></span>
+      </div>
+
+      <div class="register-row register" id="byte0"></div>
+      <div class="register-row register" id="byte1"></div>
+      <div class="register-row register" id="byte2"></div>
+      <div class="register-row register" id="byte3"></div>
+    </div>
+
+    <footer>
+      Source loop: <code>for(i=31;i&gt;=0;i--) printf("%d",(num&gt;&gt;i)&amp;1);</code><br>
+      Built from the original C program — runs entirely in your browser.
+    </footer>
+  </div>
+
+<script>
+  const input = document.getElementById('numInput');
+  const btn = document.getElementById('runBtn');
+  const hint = document.getElementById('hint');
+  const decLabel = document.getElementById('decLabel');
+  const bytes = [
+    document.getElementById('byte0'),
+    document.getElementById('byte1'),
+    document.getElementById('byte2'),
+    document.getElementById('byte3'),
+  ];
+
+  const DEFAULT_HINT = 'Accepts 32-bit signed integers, \u22122147483648 to 2147483647.';
+
+  // build 32 empty cells (4 rows of 8), bit index 31 (MSB) -> 0 (LSB)
+  function buildCells() {
+    bytes.forEach((row, rowIdx) => {
+      row.innerHTML = '';
+      for (let col = 0; col < 8; col++) {
+        const bitIndex = 31 - (rowIdx * 8 + col); // 31..24, 23..16, 15..8, 7..0
+        const cell = document.createElement('div');
+        cell.className = 'bit-cell';
+        cell.dataset.bit = '';
+        cell.dataset.bitIndex = bitIndex;
+        cell.innerHTML = `<span class="val"></span><span class="idx">${bitIndex}</span>`;
+        row.appendChild(cell);
+      }
+    });
+  }
+  buildCells();
+
+  function setError(msg) {
+    input.classList.add('error');
+    hint.classList.add('error');
+    hint.textContent = msg;
+  }
+  function clearError() {
+    input.classList.remove('error');
+    hint.classList.remove('error');
+    hint.textContent = DEFAULT_HINT;
+  }
+
+  function convert() {
+    const raw = input.value.trim();
+    if (raw === '') { setError('Enter a number first.'); return; }
+    if (!/^-?\d+$/.test(raw)) { setError('Whole numbers only — no decimals or letters.'); return; }
+
+    let num = BigInt(raw);
+    const MIN = -2147483648n, MAX = 2147483647n;
+    if (num < MIN || num > MAX) {
+      setError('Out of range for a 32-bit int (\u22122147483648 to 2147483647).');
+      return;
+    }
+    clearError();
+
+    // two's complement 32-bit representation, same result as the C right-shift on a signed int
+    let u = num < 0n ? num + (1n << 32n) : num;
+
+    const allCells = [...bytes[0].children, ...bytes[1].children, ...bytes[2].children, ...bytes[3].children];
+    // reset
+    allCells.forEach(c => {
+      c.classList.remove('revealed');
+      c.dataset.bit = '';
+      c.querySelector('.val').textContent = '';
+    });
+    decLabel.innerHTML = `decimal: <strong>${num.toString()}</strong>`;
+
+    // reveal bit 31 -> 0, left to right, matching the original for-loop order
+    allCells.forEach((cell, i) => {
+      const bitIndex = BigInt(cell.dataset.bitIndex);
+      const bitVal = (u >> bitIndex) & 1n;
+      setTimeout(() => {
+        cell.dataset.bit = bitVal.toString();
+        cell.querySelector('.val').textContent = bitVal.toString();
+        cell.classList.add('revealed');
+      }, i * 18);
+    });
+  }
+
+  btn.addEventListener('click', convert);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') convert();
+  });
+  input.addEventListener('input', () => {
+    if (input.classList.contains('error')) clearError();
+  });
+</script>
+</body>
+</html>
